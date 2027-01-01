@@ -98,6 +98,7 @@ def main():
     parser.add_argument("--dataset", choices=["digits", "mnist"], default="digits")
     parser.add_argument("--data-dir", default="data")
     parser.add_argument("--epochs", type=int, default=1)
+    parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--z-dim", type=int, default=64)
     parser.add_argument("--hidden-dim", type=int, default=64)
@@ -109,7 +110,7 @@ def main():
     if args.epochs < 1 or args.batch_size < 2:
         parser.error("epochs must be positive and batch size at least 2")
     torch.set_num_threads(args.threads)
-    torch.manual_seed(42)
+    torch.manual_seed(args.seed)
     device = torch.device(args.device)
     generator = Generator(args.z_dim, hidden_dim=args.hidden_dim).to(device).apply(initialize)
     discriminator = Discriminator().to(device).apply(initialize)
@@ -118,15 +119,21 @@ def main():
     data = get_data(args.dataset, args.data_dir)
     loader = DataLoader(data, batch_size=args.batch_size, shuffle=True)
     steps = 0
+    history = []
+    fixed_noise = torch.randn(64, args.z_dim, generator=torch.Generator().manual_seed(args.seed + 10000)).to(device)
     for epoch in range(args.epochs):
+        g_sum = d_sum = n = 0
         for x, _ in loader:
             g, d = train_step(generator, discriminator, gopt, dopt, x.to(device), args.z_dim)
             if not torch.isfinite(torch.tensor([g,d])).all():
                 raise RuntimeError("Non-finite training loss")
             steps += 1
+            n += len(x); g_sum += g * len(x); d_sum += d * len(x)
             if args.max_steps and steps >= args.max_steps:
                 break
-        print(json.dumps({"epoch":epoch+1,"steps":steps,"g_loss":g,"d_loss":d}), flush=True)
+        record = {"epoch":epoch+1,"steps":steps,"examples":n,"g_loss":g_sum/n,"d_loss":d_sum/n}
+        history.append(record)
+        print(json.dumps(record), flush=True)
         if args.max_steps and steps >= args.max_steps:
             break
     generator.eval()
@@ -134,10 +141,17 @@ def main():
         samples = generator(torch.randn(16,args.z_dim,device=device)).cpu()
     assert samples.shape == (16,1,28,28) and samples.abs().max() <= 1
     args.output.mkdir(parents=True, exist_ok=True)
+    with torch.no_grad():
+        fixed_samples = generator(fixed_noise).cpu()
+    torch.save(fixed_samples, args.output/"fixed-samples.pt")
+    metadata = {"dataset": args.dataset, "dataset_size": len(data), "seed": args.seed, "epochs": len(history), "batch_size": args.batch_size, "hidden_dim": args.hidden_dim, "z_dim":args.z_dim,"device":str(device), "torch":torch.__version__, "history":history}
+    (args.output/"training.json").write_text(json.dumps(metadata, indent=2)+"\n")
     torch.save({"generator": generator.state_dict(), "z_dim":args.z_dim,"hidden_dim":args.hidden_dim}, args.output/"generator.pt")
     from PIL import Image
     tile = ((samples[:,0]+1)*127.5).to(torch.uint8).numpy().reshape(4,4,28,28).transpose(0,2,1,3).reshape(112,112)
     Image.fromarray(tile).save(args.output/"samples.png")
+    fixed_tile = ((fixed_samples[:,0]+1)*127.5).clamp(0,255).to(torch.uint8).numpy().reshape(8,8,28,28).transpose(0,2,1,3).reshape(224,224)
+    Image.fromarray(fixed_tile).save(args.output/"fixed-samples.png")
     print(f"PASS: {len(data)} {args.dataset} images available; {steps} optimizer steps; saved 16 samples")
 
 

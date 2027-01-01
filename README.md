@@ -24,3 +24,14 @@ Run unit tests: `python -m unittest -v`.
 ![Training loss](results/losses.svg)
 
 Reproduce: `python dcgan.py --dataset digits --epochs 20 --threads 4`. [Training log](results/training-log.json). The MNIST experiment has not been independently rerun.
+
+## Official MNIST experiment
+
+[Workflow status](https://github.com/hasti-esmailzade/dcgan-digit-generation/actions/workflows/official-mnist.yml): three independent seeds (42–44), all 60,000 training images, 10 epochs each, batch size 128, generator hidden width 32. This is a separate computationally bounded experiment, not the original 50-epoch configuration. A classifier trained independently on the training split is evaluated on the full 10,000-image test split; its generated-image predictions are diagnostics, not GAN accuracy. The workflow publishes the [MNIST report](results/mnist/README.md) only after all runs complete successfully.
+
+Reproduce one run (install compatible CPU versions of torch and torchvision):
+
+```sh
+python dcgan.py --dataset mnist --epochs 10 --batch-size 128 --hidden-dim 32 --seed 42 --threads 2
+python evaluate_mnist.py outputs
+```

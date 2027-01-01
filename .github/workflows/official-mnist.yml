@@ -1,0 +1,70 @@
+name: Official MNIST experiment
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/official-mnist.yml'
+permissions:
+  contents: read
+concurrency:
+  group: official-mnist
+  cancel-in-progress: false
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 43, 44]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install pillow numpy
+      - name: Train on the full MNIST training split
+        run: python -u dcgan.py --dataset mnist --epochs 10 --batch-size 128 --hidden-dim 32 --threads 2 --seed ${{ matrix.seed }} --output outputs/official
+      - name: Independently evaluate generated digits
+        run: python -u evaluate_mnist.py outputs/official
+      - name: Package experiment evidence
+        run: |
+          mkdir -p evidence
+          cp outputs/official/{training.json,diagnostics.json,fixed-samples.png,samples.png} evidence/
+          python -m pip freeze > evidence/environment.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seed-${{ matrix.seed }}
+          path: evidence/
+          if-no-files-found: error
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: train
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: seed-*
+          path: results/mnist
+      - run: python -m pip install matplotlib
+      - run: python summarize_mnist.py
+      - name: Publish actual result files
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add results/mnist
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Publish completed official MNIST experiments'
+          git push origin main
