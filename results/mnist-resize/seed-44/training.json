@@ -1,0 +1,85 @@
+{
+  "dataset": "mnist",
+  "dataset_size": 60000,
+  "seed": 44,
+  "epochs": 10,
+  "batch_size": 128,
+  "hidden_dim": 32,
+  "z_dim": 64,
+  "device": "cpu",
+  "torch": "2.16.0+cpu",
+  "architecture": "resize",
+  "generator_parameters": 227297,
+  "history": [
+    {
+      "epoch": 1,
+      "steps": 469,
+      "examples": 60000,
+      "g_loss": 0.9209756178855896,
+      "d_loss": 0.5468327692985535
+    },
+    {
+      "epoch": 2,
+      "steps": 938,
+      "examples": 60000,
+      "g_loss": 0.9414153695742289,
+      "d_loss": 0.5689892456690471
+    },
+    {
+      "epoch": 3,
+      "steps": 1407,
+      "examples": 60000,
+      "g_loss": 0.9305355887095134,
+      "d_loss": 0.572060112508138
+    },
+    {
+      "epoch": 4,
+      "steps": 1876,
+      "examples": 60000,
+      "g_loss": 0.9384621433893839,
+      "d_loss": 0.5759210155169169
+    },
+    {
+      "epoch": 5,
+      "steps": 2345,
+      "examples": 60000,
+      "g_loss": 0.9602828862190247,
+      "d_loss": 0.5713036200205485
+    },
+    {
+      "epoch": 6,
+      "steps": 2814,
+      "examples": 60000,
+      "g_loss": 0.9751644817352295,
+      "d_loss": 0.5688038359324137
+    },
+    {
+      "epoch": 7,
+      "steps": 3283,
+      "examples": 60000,
+      "g_loss": 0.9935596167882284,
+      "d_loss": 0.5667755910873413
+    },
+    {
+      "epoch": 8,
+      "steps": 3752,
+      "examples": 60000,
+      "g_loss": 0.9772477375030517,
+      "d_loss": 0.5702944757143656
+    },
+    {
+      "epoch": 9,
+      "steps": 4221,
+      "examples": 60000,
+      "g_loss": 0.9749177474657694,
+      "d_loss": 0.5679446455001831
+    },
+    {
+      "epoch": 10,
+      "steps": 4690,
+      "examples": 60000,
+      "g_loss": 0.9783053347905477,
+      "d_loss": 0.5762157363891601
+    }
+  ]
+}

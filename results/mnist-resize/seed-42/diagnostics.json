@@ -1,0 +1,25 @@
+{
+  "classifier_seed": 1234,
+  "classifier_training_epochs": 3,
+  "classifier_train_size": 60000,
+  "classifier_test_size": 10000,
+  "classifier_test_accuracy": 0.9827,
+  "generated_sample_count": 1024,
+  "generation_seed": 9999,
+  "predicted_digit_counts": [
+    167,
+    94,
+    85,
+    102,
+    68,
+    102,
+    68,
+    122,
+    56,
+    160
+  ],
+  "mean_max_softmax_confidence": 0.8266263604164124,
+  "fraction_confidence_at_least_0_9": 0.5078125,
+  "torchvision": "0.29.2+cpu",
+  "caveat": "Classifier predictions on synthetic images are proxies, not ground truth labels, FID, or generator accuracy."
+}
