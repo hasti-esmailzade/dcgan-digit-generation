@@ -1,0 +1,54 @@
+{
+  "architecture": "resize",
+  "baseline": {
+    "seeds": [
+      {
+        "seed": 42,
+        "coverage": 10,
+        "confidence": 0.8300045132637024,
+        "tv": 0.115625
+      },
+      {
+        "seed": 43,
+        "coverage": 10,
+        "confidence": 0.8287771940231323,
+        "tv": 0.1490234375
+      },
+      {
+        "seed": 44,
+        "coverage": 10,
+        "confidence": 0.8198820352554321,
+        "tv": 0.215234375
+      }
+    ],
+    "all_classes_each_seed": true,
+    "mean_confidence": 0.826221247514089,
+    "mean_tv": 0.1599609375
+  },
+  "candidate": {
+    "seeds": [
+      {
+        "seed": 42,
+        "coverage": 10,
+        "confidence": 0.8266263604164124,
+        "tv": 0.1384765625
+      },
+      {
+        "seed": 43,
+        "coverage": 10,
+        "confidence": 0.8355003595352173,
+        "tv": 0.152734375
+      },
+      {
+        "seed": 44,
+        "coverage": 10,
+        "confidence": 0.8316091895103455,
+        "tv": 0.1205078125
+      }
+    ],
+    "all_classes_each_seed": true,
+    "mean_confidence": 0.8312453031539917,
+    "mean_tv": 0.13723958333333333
+  },
+  "policy": "Choose resize only if all ten categories appear in each seed, mean confidence is at least baseline and mean TV from uniform is at most baseline, with one strict improvement. Otherwise retain transpose. Proxy diagnostics only."
+}
