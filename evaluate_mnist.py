@@ -7,7 +7,7 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
-from dcgan import Generator
+from dcgan import create_generator
 
 def main():
     p = argparse.ArgumentParser()
@@ -37,7 +37,7 @@ def main():
             correct += int((model(x).argmax(1)==y).sum())
             total += len(y)
     checkpoint = torch.load(a.run/"generator.pt",map_location="cpu",weights_only=True)
-    g = Generator(checkpoint["z_dim"],hidden_dim=checkpoint["hidden_dim"])
+    g = create_generator(checkpoint.get("architecture", "transpose"), checkpoint["z_dim"], checkpoint["hidden_dim"])
     g.load_state_dict(checkpoint["generator"])
     g.eval()
     rng = torch.Generator().manual_seed(9999)

@@ -35,3 +35,14 @@ Reproduce one run (install compatible CPU versions of torch and torchvision):
 python dcgan.py --dataset mnist --epochs 10 --batch-size 128 --hidden-dim 32 --seed 42 --threads 2
 python evaluate_mnist.py outputs
 ```
+
+### Review of the completed MNIST baseline and follow-up
+
+The official baseline completed all three seeds (4,690 optimizer steps each, 600,000 image presentations per seed). The diagnostic classifier achieved 98.27% accuracy on real MNIST test images. Among the 3,072 generated samples used for diagnostics, the mean maximum classifier confidence across seeds was 82.62%; 51.20% reached 0.9 confidence. These are **not** GAN accuracy. All ten predicted digit categories appeared in every seed, but class frequencies were uneven (total variation from uniform 0.116, 0.149 and 0.215). Visual review found some rough or ambiguous digits and noisy texture. There was no numerical training failure or evidence of total class collapse, but image fidelity and class balance leave room for improvement.
+
+A separate [resize-convolution experiment](https://github.com/hasti-esmailzade/dcgan-digit-generation/actions/workflows/mnist-resize.yml) evaluates an alternative generator, retaining the original architecture and results for comparison. It replaces transposed-convolution upsampling with nearest-neighbor resize and stride-one convolution. Same training budget, data, and seed IDs; no assertion of improvement until the actual runs succeed. Comparison tables, distribution charts and paired sample grids will be published in `results/mnist-resize/` only upon successful completion. Trained checkpoints will be available from the corresponding workflow artifacts.
+
+```sh
+python dcgan.py --dataset mnist --architecture resize --epochs 10 --batch-size 128 --hidden-dim 32 --seed 42 --threads 2
+python evaluate_mnist.py outputs
+```

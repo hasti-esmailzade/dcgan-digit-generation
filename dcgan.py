@@ -28,6 +28,42 @@ class Generator(nn.Module):
         return self.net(noise.reshape(-1, self.z_dim, 1, 1))
 
 
+class ResizeGenerator(nn.Module):
+    """Nearest-neighbor resize followed by stride-one convolutions.
+
+    A 7x7 learned feature map becomes 14x14 then 28x28; this avoids
+    uneven spatial overlap from strided transposed convolutions.
+    """
+    def __init__(self, z_dim=64, im_chan=1, hidden_dim=64):
+        super().__init__()
+        self.z_dim = z_dim
+        c = hidden_dim * 2
+        self.project = nn.Linear(z_dim, c * 7 * 7)
+        self.net = nn.Sequential(
+            nn.BatchNorm2d(c), nn.ReLU(),
+            nn.Upsample(scale_factor=2, mode="nearest"),
+            nn.Conv2d(c, hidden_dim, 3, padding=1),
+            nn.BatchNorm2d(hidden_dim), nn.ReLU(),
+            nn.Upsample(scale_factor=2, mode="nearest"),
+            nn.Conv2d(hidden_dim, max(1, hidden_dim // 2), 3, padding=1),
+            nn.BatchNorm2d(max(1, hidden_dim // 2)), nn.ReLU(),
+            nn.Conv2d(max(1, hidden_dim // 2), im_chan, 3, padding=1),
+            nn.Tanh(),
+        )
+        self.channels = c
+
+    def forward(self, noise):
+        return self.net(self.project(noise.reshape(-1, self.z_dim)).reshape(-1, self.channels, 7, 7))
+
+
+def create_generator(architecture, z_dim, hidden_dim):
+    if architecture == "transpose":
+        return Generator(z_dim, hidden_dim=hidden_dim)
+    if architecture == "resize":
+        return ResizeGenerator(z_dim, hidden_dim=hidden_dim)
+    raise ValueError(f"Unknown generator architecture: {architecture}")
+
+
 class Discriminator(nn.Module):
     def __init__(self, im_chan=1, hidden_dim=16):
         super().__init__()
@@ -102,6 +138,7 @@ def main():
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--z-dim", type=int, default=64)
     parser.add_argument("--hidden-dim", type=int, default=64)
+    parser.add_argument("--architecture", choices=["transpose", "resize"], default="transpose")
     parser.add_argument("--max-steps", type=int, default=0)
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--device", choices=["cpu", "mps", "cuda"], default="cpu")
@@ -112,7 +149,7 @@ def main():
     torch.set_num_threads(args.threads)
     torch.manual_seed(args.seed)
     device = torch.device(args.device)
-    generator = Generator(args.z_dim, hidden_dim=args.hidden_dim).to(device).apply(initialize)
+    generator = create_generator(args.architecture, args.z_dim, args.hidden_dim).to(device).apply(initialize)
     discriminator = Discriminator().to(device).apply(initialize)
     gopt = torch.optim.Adam(generator.parameters(), lr=0.0002, betas=(0.5, 0.999))
     dopt = torch.optim.Adam(discriminator.parameters(), lr=0.0002, betas=(0.5, 0.999))
@@ -144,9 +181,9 @@ def main():
     with torch.no_grad():
         fixed_samples = generator(fixed_noise).cpu()
     torch.save(fixed_samples, args.output/"fixed-samples.pt")
-    metadata = {"dataset": args.dataset, "dataset_size": len(data), "seed": args.seed, "epochs": len(history), "batch_size": args.batch_size, "hidden_dim": args.hidden_dim, "z_dim":args.z_dim,"device":str(device), "torch":torch.__version__, "history":history}
+    metadata = {"dataset": args.dataset, "dataset_size": len(data), "seed": args.seed, "epochs": len(history), "batch_size": args.batch_size, "hidden_dim": args.hidden_dim, "z_dim":args.z_dim,"device":str(device), "torch":torch.__version__, "architecture":args.architecture, "generator_parameters":sum(x.numel() for x in generator.parameters()), "history":history}
     (args.output/"training.json").write_text(json.dumps(metadata, indent=2)+"\n")
-    torch.save({"generator": generator.state_dict(), "z_dim":args.z_dim,"hidden_dim":args.hidden_dim}, args.output/"generator.pt")
+    torch.save({"generator": generator.state_dict(), "z_dim":args.z_dim,"hidden_dim":args.hidden_dim, "architecture":args.architecture}, args.output/"generator.pt")
     from PIL import Image
     tile = ((samples[:,0]+1)*127.5).to(torch.uint8).numpy().reshape(4,4,28,28).transpose(0,2,1,3).reshape(112,112)
     Image.fromarray(tile).save(args.output/"samples.png")

@@ -1,7 +1,7 @@
 import math
 import unittest
 import torch
-from dcgan import Generator, Discriminator, get_data, train_step
+from dcgan import Generator, Discriminator, get_data, train_step, create_generator
 
 class DCGANTests(unittest.TestCase):
     def setUp(self):
@@ -12,6 +12,21 @@ class DCGANTests(unittest.TestCase):
         out = Generator(hidden_dim=8)(torch.randn(4, 64))
         self.assertEqual(tuple(out.shape), (4, 1, 28, 28))
         self.assertLessEqual(out.abs().max().item(), 1)
+
+    def test_resize_generator_and_checkpoint(self):
+        g = create_generator("resize", 64, 8)
+        images = g(torch.randn(4,64))
+        self.assertEqual(tuple(images.shape), (4,1,28,28))
+        self.assertTrue(torch.isfinite(images).all())
+        self.assertLessEqual(images.abs().max().item(), 1)
+        losses = train_step(g, d := Discriminator(), torch.optim.Adam(g.parameters()),
+                            torch.optim.Adam(d.parameters()), get_data("digits",".").tensors[0][:4], 64)
+        self.assertTrue(all(math.isfinite(x) for x in losses))
+        restored = create_generator("resize", 64, 8)
+        restored.load_state_dict(g.state_dict())
+        g.eval(); restored.eval()
+        x = torch.randn(2,64)
+        torch.testing.assert_close(g(x), restored(x))
 
     def test_discriminator(self):
         out = Discriminator()(torch.randn(4, 1, 28, 28))
