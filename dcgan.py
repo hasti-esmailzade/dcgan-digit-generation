@@ -138,7 +138,7 @@ def main():
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--z-dim", type=int, default=64)
     parser.add_argument("--hidden-dim", type=int, default=64)
-    parser.add_argument("--architecture", choices=["transpose", "resize"], default="transpose")
+    parser.add_argument("--architecture", choices=["transpose", "resize", "recommended"], default="transpose")
     parser.add_argument("--max-steps", type=int, default=0)
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--device", choices=["cpu", "mps", "cuda"], default="cpu")
@@ -146,6 +146,10 @@ def main():
     args = parser.parse_args()
     if args.epochs < 1 or args.batch_size < 2:
         parser.error("epochs must be positive and batch size at least 2")
+    if args.architecture == "recommended":
+        selection = Path(__file__).with_name("recommended_architecture.json")
+        args.architecture = json.loads(selection.read_text())["architecture"] if selection.is_file() else "transpose"
+        print(f"Recommended architecture: {args.architecture}", flush=True)
     torch.set_num_threads(args.threads)
     torch.manual_seed(args.seed)
     device = torch.device(args.device)

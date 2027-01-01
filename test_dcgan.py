@@ -2,6 +2,7 @@ import math
 import unittest
 import torch
 from dcgan import Generator, Discriminator, get_data, train_step, create_generator
+from select_architecture import choose
 
 class DCGANTests(unittest.TestCase):
     def setUp(self):
@@ -27,6 +28,14 @@ class DCGANTests(unittest.TestCase):
         g.eval(); restored.eval()
         x = torch.randn(2,64)
         torch.testing.assert_close(g(x), restored(x))
+
+    def test_recommendation_policy(self):
+        base = {"all_classes_each_seed":True, "mean_confidence":.82, "mean_tv":.16}
+        self.assertEqual(choose(base, dict(base, mean_confidence=.85)), "resize")
+        self.assertEqual(choose(base, dict(base, mean_tv=.14)), "resize")
+        self.assertEqual(choose(base, dict(base, mean_confidence=.85, mean_tv=.17)), "transpose")
+        self.assertEqual(choose(base, dict(base, all_classes_each_seed=False, mean_confidence=.9, mean_tv=.1)), "transpose")
+        self.assertEqual(choose(base, base), "transpose")
 
     def test_discriminator(self):
         out = Discriminator()(torch.randn(4, 1, 28, 28))

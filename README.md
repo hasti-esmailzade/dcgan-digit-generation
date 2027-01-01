@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/hasti-esmailzade/dcgan-digit-generation/actions/workflows/ci.yml/badge.svg)](https://github.com/hasti-esmailzade/dcgan-digit-generation/actions/workflows/ci.yml)
 
-A standalone refactoring of the DCGAN coursework: a transposed-convolution generator, convolutional discriminator, BCE-with-logits objective and alternating Adam updates. This is an educational implementation, not a pretrained model.
+A standalone refactoring of the DCGAN coursework featuring two generator architectures (transposed convolution and resize-convolution), a convolutional discriminator, BCE-with-logits objective and alternating Adam updates. This is an educational experiment.
 
 ## Run
 ```sh
@@ -12,7 +12,7 @@ python dcgan.py --dataset digits --epochs 1
 The default uses scikit-learn's offline handwritten digits dataset resized to 28×28, so no dataset download is needed. To use the original MNIST experiment, install torchvision and run `python dcgan.py --dataset mnist --epochs 50` (requires network or a cached dataset). Use `--device mps` or `--device cuda` when available. Outputs are saved locally, not committed. The original course starter text and cached outputs are omitted.
 
 ## Validation
-A CPU run on all 1,797 offline Digits images completed one epoch (29 optimizer steps), with finite final generator/discriminator losses (0.3362/0.9786) and 16 generated samples saved. This is an execution check, not a convergence or generative-quality benchmark. The original 50-epoch MNIST experiment was not rerun.
+A CPU run on all 1,797 offline Digits images completed one epoch (29 optimizer steps), with finite final generator/discriminator losses (0.3362/0.9786) and 16 generated samples saved. This is an execution check, not a convergence or generative-quality benchmark. The original 50-epoch configuration was not rerun; a separate completed 10-epoch MNIST experiment is documented below.
 
 Run unit tests: `python -m unittest -v`.
 
@@ -23,11 +23,11 @@ Run unit tests: `python -m unittest -v`.
 ![Actual generated samples](results/samples.svg)
 ![Training loss](results/losses.svg)
 
-Reproduce: `python dcgan.py --dataset digits --epochs 20 --threads 4`. [Training log](results/training-log.json). The MNIST experiment has not been independently rerun.
+Reproduce: `python dcgan.py --dataset digits --epochs 20 --threads 4`. [Training log](results/training-log.json). A separate completed 10-epoch MNIST experiment is documented below.
 
 ## Official MNIST experiment
 
-[Workflow status](https://github.com/hasti-esmailzade/dcgan-digit-generation/actions/workflows/official-mnist.yml): three independent seeds (42–44), all 60,000 training images, 10 epochs each, batch size 128, generator hidden width 32. This is a separate computationally bounded experiment, not the original 50-epoch configuration. A classifier trained independently on the training split is evaluated on the full 10,000-image test split; its generated-image predictions are diagnostics, not GAN accuracy. The workflow publishes the [MNIST report](results/mnist/README.md) only after all runs complete successfully.
+[Workflow status](https://github.com/hasti-esmailzade/dcgan-digit-generation/actions/workflows/official-mnist.yml): three independent seeds (42–44), all 60,000 training images, 10 epochs each, batch size 128, generator hidden width 32. This is a separate computationally bounded experiment, not the original 50-epoch configuration. A classifier trained independently on the training split is evaluated on the full 10,000-image test split; its generated-image predictions are diagnostics, not GAN accuracy. All three runs completed successfully; see the [published MNIST report](results/mnist/README.md).
 
 Reproduce one run (install compatible CPU versions of torch and torchvision):
 
@@ -46,3 +46,13 @@ A separate [resize-convolution experiment](https://github.com/hasti-esmailzade/d
 python dcgan.py --dataset mnist --architecture resize --epochs 10 --batch-size 128 --hidden-dim 32 --seed 42 --threads 2
 python evaluate_mnist.py outputs
 ```
+
+## Recommended architecture
+
+The default historical configuration remains available for exact reproduction. Use the selected architecture via:
+
+```sh
+python dcgan.py --dataset mnist --architecture recommended --epochs 10 --batch-size 128 --hidden-dim 32 --seed 42 --threads 2
+```
+
+Until the follow-up comparison and selection complete, this command uses the validated transposed-convolution baseline. The final [selection report](RECOMMENDED_MODEL.md) is generated only after all three comparison runs succeed. The resize version replaces the baseline recommendation only when it covers all ten predicted classes in every seed and improves either mean confidence or class balance without worsening the other. These metrics are proxies; both historical implementations and experiment results remain available.
